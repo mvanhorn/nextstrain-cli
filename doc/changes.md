@@ -23,6 +23,15 @@ development source code and as such may not be routinely kept up to date.
   writable bind mount, as it's needed for `nextstrain build`.
   ([docker-base#258](https://github.com/nextstrain/docker-base/issues/258))
 
+(v-next-bug-fixes)=
+### Bug fixes
+
+* The Singularity runtime now stops with an error when the `singularity`
+  command doesn't report a version.  Previously, on systems where a stand-in
+  command only prints a hint to load a module, `nextstrain update singularity`
+  reported success and deleted the existing image without downloading a new one.
+  ([#568](https://github.com/nextstrain/cli/issues/568))
+
 (v11-1-2)=
 ## 11.1.2 (26 October 2026)
 

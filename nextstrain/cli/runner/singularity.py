@@ -228,6 +228,7 @@ def register_arguments(parser) -> None:
 
 
 def run(opts, argv, working_volume = None, extra_env: Env = {}, cpus: int = None, memory: int = None) -> int:
+    assert_singularity_available()
     docker.assert_volumes_exist(opts.volumes)
 
     # We require docker:// qualified image names in this runtime internally,
@@ -276,6 +277,9 @@ def run(opts, argv, working_volume = None, extra_env: Env = {}, cpus: int = None
 
 
 def setup(dry_run: bool = False, force: bool = False) -> SetupStatus:
+    if not dry_run:
+        assert_singularity_available()
+
     if not setup_image(dry_run, force):
         return False
 
@@ -376,6 +380,8 @@ def update() -> UpdateStatus:
 
     Prunes old local Singularity image versions.
     """
+    assert_singularity_available()
+
     return _update()
 
 
@@ -564,6 +570,24 @@ def run_bash(script: str, image: str = DEFAULT_IMAGE) -> List[str]:
     ])
 
 
+def assert_singularity_available() -> None:
+    """
+    Raise a :py:exc:`UserError` if ``singularity`` doesn't report a version.
+
+    Checking only that the command exists or exits successfully isn't enough.
+    Some HPC systems provide a stand-in ``singularity`` which prints a hint to
+    load the real one, e.g. with ``ml Singularity``, and then exits 0.
+    """
+    if not singularity_version():
+        raise UserError("""
+            Unable to determine the version of Singularity.
+
+            Is Singularity (or Apptainer) installed and the "singularity"
+            command available?  On HPC systems, you may need to load a module
+            for it first.
+            """)
+
+
 @lru_cache(maxsize = None)
 def singularity_version_at_least(min_version: str, *, apptainer: str) -> bool:
     version = singularity_version()
@@ -581,7 +605,7 @@ def singularity_version_at_least(min_version: str, *, apptainer: str) -> bool:
 def singularity_version() -> Optional[Version]:
     try:
         raw_version = capture_output(["singularity", "version"])[0]
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.CalledProcessError, IndexError):
         return None
 
     try:
